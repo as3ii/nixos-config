@@ -85,6 +85,7 @@ let
         value = { };
       })
       service.nodes);
+    extraConfig = lib.optionalString (service.scheme == "https") "keepalive 8;"; # Reuse upstream TLS connections
   };
   mkServiceVhost = name: service:
     let
@@ -106,11 +107,16 @@ let
       };
       root = {
         proxyPass = "${service.scheme}://${name}";
-      } // lib.optionalAttrs protected {
-        extraConfig = ''
+        extraConfig = lib.optionalString protected ''
           auth_request /authelia;
           auth_request_set $auth_user $upstream_http_remote_user;
           proxy_set_header Remote-User $auth_user;
+        '' + lib.optionalString (name == "doh") ''
+          # Bind9 DoH requires HTTP2-only
+          proxy_http_version 2;
+          proxy_ssl_verify off;
+          proxy_ssl_server_name on;
+          proxy_ssl_name $host;
         '';
       };
     in

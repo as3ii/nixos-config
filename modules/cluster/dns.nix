@@ -53,9 +53,11 @@ in
 
     networking.nameservers = (
       if selfNode.dnsRole == "none" then
-        (lib.mkDefault [ primaryDns.ipv4 ]
+        (lib.mkDefault (
+          [ primaryDns.ipv4 ]
           ++ lib.optional (primaryDns.ipv6 != null) primaryDns.ipv6
-          ++ lib.flatten (lib.mapAttrsToList (_: v: [ v.ipv4 ] ++ lib.optional (v.ipv6 != null) v.ipv6) secondariesDns))
+          ++ lib.flatten (lib.mapAttrsToList (_: v: [ v.ipv4 ] ++ lib.optional (v.ipv6 != null) v.ipv6) secondariesDns)
+        ))
       else
         [ "127.0.0.1" "::1" ]
     );
