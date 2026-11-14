@@ -57,8 +57,36 @@ let
     })
   ];
 
-  authDirectUrl = "http://${cluster.nodes.${cluster.auth.node}.ipv4}:${toString cluster.auth.port}";
+  commonProxyTimeout = ''
+    proxy_connect_timeout 2s;
+    proxy_send_timeout 5s;
+    proxy_read_timeout 5s;
+    proxy_next_upstream_timeout 5s;  # IPv4+IPv6
+  '';
+  authProxyTimeout = ''
+    proxy_connect_timeout 2s;
+    proxy_send_timeout 4s;
+    proxy_read_timeout 5s;
+    proxy_next_upstream_timeout 4s;  # IPv4+IPv6
+  '';
+  prTrackerProxyTimeout = ''
+    proxy_connect_timeout 2s;
+    proxy_send_timeout 5s;
+    proxy_read_timeout 30s;          # Handle cold-starts
+    proxy_next_upstream_timeout 5s;  # IPv4+IPv6
+  '';
+
+  authUpstreamName = "authelia";
+  authDirectUrl = "http://${authUpstreamName}";
   authPortalUrl = "${if cluster.tls.mode == "disabled" then "http" else "https"}://${cluster.auth.vhost}.${cluster.domain}";
+  authUpstream = {
+    servers = {
+      "${cluster.nodes.${cluster.auth.node}.ipv4}:${toString cluster.auth.port}" = { };
+    } // lib.optionalAttrs (cluster.nodes.${cluster.auth.node}.ipv6 != null) {
+      "[${cluster.nodes.${cluster.auth.node}.ipv6}]:${toString cluster.auth.port}" = { };
+    };
+    extraConfig = "keepalive 8;"; # Reuse connections
+  };
   authVirtualHost = lib.optionalAttrs (cluster.auth.enable && cluster.auth.node != "") {
     "${cluster.auth.vhost}.${cluster.domain}" = lib.mkMerge (
       [
@@ -68,7 +96,7 @@ let
             extraConfig = ''
               proxy_set_header Host $host;
               proxy_set_header X-Forwarded-Proto $scheme;
-            '';
+            '' + authProxyTimeout;
           };
         }
       ]
@@ -90,6 +118,7 @@ let
   mkServiceVhost = name: service:
     let
       protected = cluster.auth.enable && service.auth != "none";
+      proxyTimeouts = if name == "pr-tracker" then prTrackerProxyTimeout else commonProxyTimeout;
       authLocation = {
         "= /authelia" = {
           proxyPass = "${authDirectUrl}/api/authz/forward-auth?authelia_url=${authPortalUrl}";
@@ -99,7 +128,7 @@ let
             proxy_set_header Content-Length "";
             proxy_set_header X-Original-URL $scheme://$http_host$request_uri;
             proxy_set_header X-Original-Method $request_method;
-          '';
+          '' + authProxyTimeout;
         };
         "@error401" = {
           return = "302 ${authPortalUrl}/?rd=$scheme://$http_host$request_uri";
@@ -107,17 +136,19 @@ let
       };
       root = {
         proxyPass = "${service.scheme}://${name}";
-        extraConfig = lib.optionalString protected ''
-          auth_request /authelia;
-          auth_request_set $auth_user $upstream_http_remote_user;
-          proxy_set_header Remote-User $auth_user;
-        '' + lib.optionalString (name == "doh") ''
-          # Bind9 DoH requires HTTP2-only
-          proxy_http_version 2;
-          proxy_ssl_verify off;
-          proxy_ssl_server_name on;
-          proxy_ssl_name $host;
-        '';
+        extraConfig =
+          proxyTimeouts
+          + lib.optionalString protected ''
+            auth_request /authelia;
+            auth_request_set $auth_user $upstream_http_remote_user;
+            proxy_set_header Remote-User $auth_user;
+          '' + lib.optionalString (name == "doh") ''
+            # Bind9 DoH requires HTTP2-only
+            proxy_http_version 2;
+            proxy_ssl_verify off;
+            proxy_ssl_server_name on;
+            proxy_ssl_name $host;
+          '';
       };
     in
     lib.mkMerge (
@@ -159,7 +190,16 @@ in
     nginx = {
       enable = selfNode.proxy;
       #upstreams = lib.mapAttrs (service: (mkUpstream service)) proxiedServices;
-      upstreams = lib.mapAttrs' (name: service: lib.nameValuePair (name) (mkUpstream service)) proxiedServices;
+      upstreams =
+        lib.mapAttrs'
+          (name: service: lib.nameValuePair
+            name
+            (mkUpstream service)
+          )
+          proxiedServices
+        // lib.optionalAttrs (cluster.auth.enable && cluster.auth.node != "") {
+          ${authUpstreamName} = authUpstream;
+        };
       virtualHosts =
         lib.mapAttrs'
           (name: service: lib.nameValuePair

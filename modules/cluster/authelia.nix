@@ -47,5 +47,7 @@ in
           group = "authelia-main";
         };
       };
+
+    networking.firewall.allowedTCPPorts = [ cluster.auth.port ];
   };
 }
