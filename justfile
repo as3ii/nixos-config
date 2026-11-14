@@ -1,10 +1,12 @@
+hostname := `hostname`
+
 default:
     just --list --unsorted | grep -v "  default"
 
 ### Checks
 
 check *FLAGS:
-    nix flake check --all-systems {{FLAGS}}
+    nom flake check --all-systems {{FLAGS}}
 
 check-verbose: (check "-v")
 
@@ -21,8 +23,8 @@ update-unstable:
 
 ### Builds
 
-build *FLAGS:
-    nh os build {{FLAGS}}
+build name=hostname *FLAGS:
+    nom build .#nixosConfigurations.{{name}}.config.system.build.toplevel {{FLAGS}}
 
 build-trace: (build "--show-trace")
 
@@ -92,5 +94,5 @@ re-key:
 
 # Deploy
 
-deploy host *FLAGS:
+deploy host *FLAGS: (build host)
     sops exec-file secrets/homelab/deploy-rs-key.enc "LOCAL_KEY={} deploy .#{{host}} {{FLAGS}}"
