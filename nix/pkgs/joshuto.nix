@@ -4,6 +4,7 @@
 , installShellFiles
 , stdenv
 , darwin
+, pkg-config
 ,
 }:
 
@@ -21,11 +22,15 @@ rustPlatform.buildRustPackage rec {
 
   cargoHash = "sha256-37lXYDKHoaUo3jMfYfxq46pan4OrlTL8MspOymxqAuo=";
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [ installShellFiles pkg-config ];
 
   buildInputs = lib.optionals stdenv.hostPlatform.isDarwin [
     darwin.apple_sdk.frameworks.Foundation
   ];
+
+  preBuild = ''
+    export LIBGIT2_NO_VENDOR=0
+  '';
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd joshuto \

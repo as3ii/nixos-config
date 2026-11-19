@@ -17,12 +17,12 @@
     (_: prev: {
       joshuto = prev.callPackage ./joshuto.nix { };
       xwayland-satellite = prev.xwayland-satellite.overrideAttrs (final': prev': {
-        version = "0.8.3-20261025";
+        version = "0.8.3-20261105";
         src = prev.fetchFromGitHub {
           owner = "Supreeeme";
           repo = "xwayland-satellite";
-          rev = "43e91dc6be074d1a88583082b2fcb0829ac36c16";
-          hash = "sha256-I0h7d0bE+5syvQdhLXafzEPVqDospcAtagC1IqBJEyM=";
+          rev = "b424e5e44f1f0a5c201db67b745a4293da4f9146";
+          hash = "sha256-EO8Y2HSab3b+cgcoskslZBKCzEkwVIxFsmOJuMpQdq4=";
           # hash = prev.lib.fakeHash;
         };
         cargoDeps = prev'.cargoDeps.overrideAttrs (_: prev'': {
@@ -33,26 +33,26 @@
         });
       });
       niri = prev.niri.overrideAttrs (final': prev': {
-        version = "26.04-unstable-20261025";
+        version = "26.04-unstable-20261113";
         src = prev.fetchFromGitHub {
           owner = "niri-wm";
           repo = "niri";
-          rev = "75db0a3c700e7587bff847f995d5b0c0fe8c7efb";
-          hash = "sha256-221lKWomR2hjeWo/t6BD0QHJh8FbN6+punXbwU4wilY=";
+          rev = "73a04441fccc78294c3899af8f8cdd2a1e38fa33";
+          hash = "sha256-NlfZt7tUe4GQHa29UJ59XXVR/d0qc+DweeO71HakCgM=";
           # hash = prev.lib.fakeHash;
         };
         nativeInstallCheckInputs = [ ]; # Disables version check
         patches = [
-          # https://github.com/niri-wm/niri/pull/3910
-          (prev.fetchpatch2 {
-            url = "https://github.com/niri-wm/niri/commit/164c9575cdb37ee8e57951eea7dac3ce957579c2.patch";
-            hash = "sha256-JSwE3IwbDjcb6UXGcBUTBZORxO/Ij/lhqChEJZD0naA=";
-          })
+          # https://github.com/niri-wm/niri/pull/3910 - now unable to patch, but may be fixed upstream in 78b7adfe23
+          # (prev.fetchpatch2 {
+          #   url = "https://github.com/niri-wm/niri/commit/164c9575cdb37ee8e57951eea7dac3ce957579c2.patch";
+          #   hash = "sha256-JSwE3IwbDjcb6UXGcBUTBZORxO/Ij/lhqChEJZD0naA=";
+          # })
         ];
         cargoDeps = prev'.cargoDeps.overrideAttrs (_: prev'': {
           vendorStaging = prev''.vendorStaging.overrideAttrs {
             inherit (final') src;
-            outputHash = "sha256-4VQqTrVB6p8M3U7xqF+K6vSKrQcqhW+OnZyAp6j/fGA=";
+            outputHash = "sha256-rLVTigIUf8rxn25bVdjVyOqPPjBq8KpKINoXQ/gFYxI=";
           };
         });
       });

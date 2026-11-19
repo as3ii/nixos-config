@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs-unstable-small.url = "github:nixos/nixpkgs/nixos-unstable-small";
     nixpkgs.follows = "nixpkgs-unstable";
 
     nixos-hardware = {
@@ -56,6 +57,7 @@
     , nixpkgs
       # , nixpkgs-stable
       # , nixpkgs-unstable
+    , nixpkgs-unstable-small
     , nixos-hardware
     , home-manager
       # , home-manager-stable
@@ -135,7 +137,7 @@
             ];
           };
 
-          rpi3 = nixpkgs.lib.nixosSystem {
+          rpi3 = nixpkgs-unstable-small.lib.nixosSystem {
             system = "aarch64-linux";
             specialArgs = inputs // { user = "as3ii"; };
 
@@ -143,14 +145,14 @@
               nixos-hardware.nixosModules.raspberry-pi-3
               preservation.nixosModules.default
               sops-nix.nixosModules.sops
-              "${nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
+              "${nixpkgs-unstable-small}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
               (import ./nix/pkgs)
               (import ./hosts/rpi3)
               (import ./inventories/homelab)
             ];
           };
 
-          trickster = nixpkgs.lib.nixosSystem {
+          trickster = nixpkgs-unstable-small.lib.nixosSystem {
             system = "x86_64-linux";
             specialArgs = inputs // { user = "as3ii"; };
 
