@@ -168,13 +168,24 @@ let
       ++ sslStuff
     );
 
-  mkLandingVhost = lib.mkMerge (
+  mkLandingVhost = isDefault: lib.mkMerge (
     [
       {
         locations."/" =
           if cluster.landingPage.redirect != null
           then { return = "302 ${cluster.landingPage.redirect}"; }
           else { root = landingPageFile; index = "index.html"; };
+      }
+      (lib.optionalAttrs isDefault { default = true; })
+    ]
+    ++ sslStuff
+  );
+
+  mkFallbackVhost = lib.mkMerge (
+    [
+      {
+        locations."/" = { return = "404"; };
+        default = true;
       }
     ]
     ++ sslStuff
@@ -208,7 +219,12 @@ in
           )
           proxiedServices
         // authVirtualHost
-        // lib.optionalAttrs cluster.landingPage.enable (lib.genAttrs landingHosts (_: mkLandingVhost));
+        // lib.optionalAttrs cluster.landingPage.enable (
+          lib.genAttrs landingHosts (host: mkLandingVhost (host == "proxy.${cluster.domain}"))
+        )
+        // lib.optionalAttrs (!cluster.landingPage.enable) {
+          "_" = mkFallbackVhost;
+        };
     };
   };
 }

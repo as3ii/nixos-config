@@ -572,6 +572,7 @@ in
               default = "proxy";
               description = ''
                 "proxy": reachable via the reverse proxy at <vhost>.<domain>.
+                  <vhost>.<node>.<domain> is not proxied.
                 "direct": reachable directly via <vhost>.<node>.<domain>.
               '';
             };

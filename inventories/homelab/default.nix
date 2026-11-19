@@ -60,97 +60,184 @@ in
         otherOptions = {
           openFirewall = true;
           endpoints =
-            # ICMP nodes
-            (lib.concatMap
-              (node: [
+            let
+              proxiedServicesName = s: "HTTP${lib.optionalString (cfg.tls.mode != "disabled") "S"} ${s}";
+              proxiedServicesScheme = "http${lib.optionalString (cfg.tls.mode != "disabled") "s"}";
+              mkVhostsDns = vhost: {
+                name = "DNS ${vhost}";
+                group = "DNS";
+                interval = "60s";
+                url = "127.0.0.1";
+                dns = {
+                  query-name = "${vhost}.${cfg.domain}";
+                  query-type = "CNAME";
+                };
+                conditions = [
+                  "[DNS_RCODE] == NOERROR"
+                  "[BODY] == proxy.${cfg.domain}."
+                ];
+              };
+              tlsInsecure = (cfg.tls.mode == "acme" && cfg.tls.acme.server == "le-staging") || cfg.tls.mode == "manual";
+            in
+            (# ICMP nodes
+              lib.concatMap
+                (node: [
+                  {
+                    name = "IPv4 ${node}";
+                    group = "Nodes";
+                    interval = "30s";
+                    url = "icmp://${cfg.nodes.${node}.ipv4}";
+                    conditions = [ "[CONNECTED] == true" ];
+                  }
+                ] ++ lib.optional (cfg.nodes.${node}.ipv6 != null)
+                  {
+                    name = "IPv6 ${node}";
+                    group = "Nodes";
+                    interval = "30s";
+                    url = "icmp://${cfg.nodes.${node}.ipv6}";
+                    conditions = [ "[CONNECTED] == true" ];
+                  }
+                )
+                (lib.attrNames cfg.nodes)
+            ) ++ (# HTTP/HTTPS proxy
+              lib.concatMap
+                (node: [
+                  {
+                    name = "HTTP ${node}";
+                    group = "Reverse proxies";
+                    interval = "60s";
+                    url = "http://${node}.${cfg.domain}";
+                    client.ignore-redirect = true;
+                    conditions =
+                      if cfg.tls.mode != "disabled"
+                      then [ "[STATUS] == 301" ]
+                      else [ "[STATUS] < 300" ];
+                  }
+                ] ++ lib.optional (cfg.tls.mode != "disabled")
+                  {
+                    name = "HTTPS ${node}";
+                    group = "Reverse proxies";
+                    interval = "60s";
+                    url = "https://${node}.${cfg.domain}";
+                    # Ignore certificate chain validity if using LE staging or manual certificate
+                    client.insecure = tlsInsecure;
+                    conditions = [
+                      "[STATUS] < 300"
+                      "[CERTIFICATE_EXPIRATION] > 48h"
+                    ];
+                  }
+                )
+                (builtins.attrNames (lib.filterAttrs (_: n: n.proxy) cfg.nodes))
+            ) ++ (# Main NameServers DNS check
+              map
+                (node:
+                  {
+                    name = "NS ${node}";
+                    group = "Name Servers";
+                    interval = "60s";
+                    url = "${cfg.nodes.${node}.ipv4}";
+                    dns = {
+                      query-name = "${node}.${cfg.domain}";
+                      query-type = "A";
+                    };
+                    conditions = [
+                      "[DNS_RCODE] == NOERROR"
+                      "[BODY] == ${cfg.nodes.${node}.ipv4}"
+                    ];
+                  }
+                )
+                (builtins.attrNames (lib.filterAttrs (_: n: n.dnsRole != "none") cfg.nodes))
+            ) ++ (
+              # DNS over HTTPS
+              lib.optional (cfg.services.doh.nodes != [ ]) (
                 {
-                  name = "IPv4 ${node}";
-                  group = "Nodes";
-                  interval = "30s";
-                  url = "icmp://${cfg.nodes.${node}.ipv4}";
-                  conditions = [ "[CONNECTED] == true" ];
-                }
-              ] ++ lib.optional (cfg.nodes.${node}.ipv6 != null)
-                {
-                  name = "IPv6 ${node}";
-                  group = "Nodes";
-                  interval = "30s";
-                  url = "icmp://${cfg.nodes.${node}.ipv6}";
-                  conditions = [ "[CONNECTED] == true" ];
-                }
-              )
-              (lib.attrNames cfg.nodes))
-            # HTTP/HTTPS proxy
-            ++ (lib.concatMap
-              (node: [
-                {
-                  name = "HTTP ${node}";
-                  group = "Reverse proxies";
-                  interval = "60s";
-                  url = "http://${node}.${cfg.domain}";
-                  client.ignore-redirect = true;
-                  conditions =
-                    if cfg.tls.mode != "disabled"
-                    then [ "[STATUS] == 301" ]
-                    else [ "[STATUS] < 300" ];
-                }
-              ] ++ lib.optional (cfg.tls.mode != "disabled")
-                {
-                  name = "HTTPS ${node}";
-                  group = "Reverse proxies";
-                  interval = "60s";
-                  url = "https://${node}.${cfg.domain}";
-                  # Ignore certificate chain validity if using LE staging or manual certificate
-                  client.insecure = (cfg.tls.mode == "acme" && cfg.tls.acme.server == "le-staging") || cfg.tls.mode == "manual";
-                  conditions = [
-                    "[STATUS] < 300"
-                    "[CERTIFICATE_EXPIRATION] > 48h"
-                  ];
-                }
-              )
-              (builtins.attrNames (lib.filterAttrs (_: n: n.proxy) cfg.nodes)))
-            ++ (map
-              (node:
-                {
-                  name = "NS ${node}";
+                  name = "DoH (SOA)";
                   group = "Name Servers";
                   interval = "60s";
-                  url = "${cfg.nodes.${node}.ipv4}";
-                  dns = {
-                    query-name = "${node}.${cfg.domain}";
-                    query-type = "A";
-                  };
+                  # NOTICE: this query SOA for tn.lorenzodebe.com following RFC8484
+                  url = "${proxiedServicesScheme}://doh.${cfg.domain}/dns-query?dns=AAABAAABAAAAAAAAAnRuC2xvcmVuem9kZWJlA2NvbQAABgAB";
+                  headers.accept = "application/dns-message";
+                  client.insecure = tlsInsecure;
                   conditions = [
-                    "[DNS_RCODE] == NOERROR"
-                    "[BODY] == ${cfg.nodes.${node}.ipv4}"
+                    "[STATUS] == 200"
                   ];
                 }
               )
-              (builtins.attrNames (lib.filterAttrs (_: n: n.dnsRole != "none") cfg.nodes)))
-            ++ (lib.concatMap
-              (service:
-                (map
-                  (vhost:
-                    {
-                      name = "DNS ${vhost}";
-                      group = "DNS";
-                      interval = "60s";
-                      url = "127.0.0.1";
-                      dns = {
-                        query-name = "${vhost}.${cfg.domain}";
-                        query-type = "CNAME";
-                      };
-                      conditions = [
-                        "[DNS_RCODE] == NOERROR"
-                        "[BODY] == proxy.${cfg.domain}."
-                      ];
-                    }
-                  )
-                  (cfg.services.${service}.vhost)
-                )
+            ) ++ (
+              # DNS of vhosts
+              (lib.concatMap
+                (service: (map (vhost: mkVhostsDns vhost)) (cfg.services.${service}.vhost))
+                (builtins.attrNames (lib.filterAttrs (_: s: s.nodes != [ ]) cfg.services))
+              ) ++ lib.optional cfg.auth.enable (
+                mkVhostsDns cfg.auth.vhost
               )
-              (builtins.attrNames (lib.filterAttrs (_: s: s.nodes != [ ]) cfg.services)))
-          ;
+            ) ++ (
+              # HTTP(S) vhosts
+              (lib.concatMap
+                (service:
+                  (map
+                    (vhost:
+                      {
+                        name = proxiedServicesName vhost;
+                        group = "Services";
+                        interval = "60s";
+                        url = "${proxiedServicesScheme}://${vhost}.${cfg.domain}";
+                        client = {
+                          ignore-redirect = cfg.services.${service}.auth != "none";
+                          insecure = tlsInsecure;
+                        };
+                        conditions = [
+                          (if cfg.services.${service}.auth == "none" then "[STATUS] < 300" else "[STATUS] == 302")
+                          "[RESPONSE_TIME] < 500" # Must respond in less then 500ms
+                        ];
+                      }
+                    )
+                  )
+                    (cfg.services.${service}.vhost)
+                )
+                (builtins.attrNames (lib.filterAttrs
+                  (n: s: s.nodes != [ ] && s.expose == "proxy" && n != "pr-tracker" && n != "doh")
+                  cfg.services))
+              ) ++ lib.optional (cfg.services.pr-tracker.nodes != [ ]) (
+                # Handle cold start of pr-tracker
+                let
+                  vhost = lib.head cfg.services.pr-tracker.vhost;
+                  service = "pr-tracker";
+                in
+                {
+                  name = proxiedServicesName vhost;
+                  group = "Services";
+                  interval = "60s";
+                  url = "${proxiedServicesScheme}://${vhost}.${cfg.domain}";
+                  client = {
+                    ignore-redirect = cfg.services.${service}.auth != "none";
+                    timeout = "30s";
+                    insecure = tlsInsecure;
+                  };
+                  conditions = [
+                    (if cfg.services.${service}.auth == "none" then "[STATUS] < 300" else "[STATUS] == 302")
+                  ];
+                }
+              ) ++ lib.optional cfg.auth.enable (
+                # Handle auth vhost
+                let
+                  vhost = cfg.auth.vhost;
+                in
+                {
+                  name = proxiedServicesName vhost;
+                  group = "Services";
+                  interval = "60s";
+                  url = "${proxiedServicesScheme}://${vhost}.${cfg.domain}";
+                  client = {
+                    insecure = tlsInsecure;
+                  };
+                  conditions = [
+                    "[STATUS] < 300"
+                    "[RESPONSE_TIME] < 500" # Must respond in less then 500ms
+                  ];
+                }
+              )
+            );
         };
       };
       searx = {
