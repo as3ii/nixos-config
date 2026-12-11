@@ -556,7 +556,8 @@ in
           options = {
             nodes = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              description = "Cluster nodes that runs this service (DNS round-robin).";
+              default = [ ];
+              description = "Cluster nodes that runs this service (DNS round-robin). Empty list = disabled";
             };
             port = lib.mkOption {
               type = lib.types.port;

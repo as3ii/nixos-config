@@ -43,7 +43,7 @@ in
       enable = true;
       autodetect = true;
       extraOptions = [
-        "--interval=${3600 * 6}" # check status every 6 hours
+        "--interval=${toString (3600 * 6)}" # check status every 6 hours
       ];
       # avoid creation of any notification script, we use our own
       notifications = {

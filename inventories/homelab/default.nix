@@ -12,7 +12,7 @@ in
     # DNS stuff
     domain = "tn.lorenzodebe.com";
     adminEmail = "web@lorenzodebe.com";
-    serial = 2026111000; # YYYYMMDDNN, date + counter
+    serial = 2026121000; # YYYYMMDDNN, date + counter
     ttl = 3600;
     zoneFiles = [
       ./tn.lorenzodebe.com.zone.nix

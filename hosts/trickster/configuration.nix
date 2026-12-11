@@ -56,7 +56,7 @@
     serve = {
       enable = true;
       services = {
-        ns2 = {
+        ns1 = {
           endpoints = {
             "tcp:53" = "tcp://127.0.0.1:53";
             "tcp:80" = "http://127.0.0.1:80";

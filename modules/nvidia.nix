@@ -116,7 +116,7 @@ in
         services.xserver.videoDrivers = lib.mkBefore [ "nvidia" ];
       };
     in
-    lib.mkIf (cfg.nvidiaId != null || cfg.nvidiaId != "")
+    lib.mkIf (cfg.nvidiaId != null && cfg.nvidiaId != "")
       (lib.mkMerge [
         {
           assertions = [

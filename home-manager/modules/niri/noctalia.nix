@@ -187,6 +187,10 @@ in
         temperature_day = "6500";
       };
 
+      notification = {
+        group_by_app = false;
+      };
+
       plugins = {
         enabled = [
           "noctalia/timer"

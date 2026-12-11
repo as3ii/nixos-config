@@ -19,6 +19,7 @@ in
       ../../modules/kernel-hardening.nix
       ../../modules/desktops/niri.nix
       #../../modules/desktops/plasma6.nix
+      ../../modules/services/smartd.nix
       home-manager.nixosModules.home-manager
       sops-nix.nixosModules.sops
     ];
