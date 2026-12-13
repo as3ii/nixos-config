@@ -15,6 +15,10 @@ in
       type = lib.types.str;
       description = "Domain used for cookies, as issuer for TOTP and shown when using Webauthn";
     };
+    portalDomain = lib.mkOption {
+      type = lib.types.str;
+      description = "Domain of the authelia portal, must be reachable via https.";
+    };
     dataDir = lib.mkOption {
       type = lib.types.path;
       default = "/var/lib/authelia-main";
@@ -23,7 +27,10 @@ in
     };
     usersDB = lib.mkOption {
       type = lib.types.path;
-      description = "Path to the yaml/toml/json file with the users details list";
+      description = ''
+        Path to the yaml/toml/json file with the users details list.
+        See: https://www.authelia.com/reference/guides/passwords/#user--password-file
+      '';
     };
     ACLs = lib.mkOption {
       type = lib.types.listOf (lib.types.submodule {
@@ -92,15 +99,24 @@ in
         options = {
           jwtSecretFile = lib.mkOption {
             type = lib.types.externalPath;
-            description = "File containing the key for signing of JSON Web Token";
+            description = ''
+              File containing the key for signing of JSON Web Token
+              The key should be a string with 20+ random alphanumeric characters, 64 suggested.
+            '';
           };
           sessionSecretFile = lib.mkOption {
             type = lib.types.externalPath;
-            description = "File containing the secret for encrypting session storage (cookie or redis)";
+            description = ''
+              File containing the secret for encrypting session storage (cookie or redis)
+              The key should be a string with 20+ random alphanumeric characters, 64 suggested.
+            '';
           };
           storageEncryptionKeyFile = lib.mkOption {
             type = lib.types.externalPath;
-            description = "File containing the key for encrypting storage DB";
+            description = ''
+              File containing the key for encrypting storage DB.
+              The key should be a string with 20+ random alphanumeric characters, 64 suggested.
+            '';
           };
         };
       };
@@ -144,6 +160,7 @@ in
           issuer = cfg.domain;
           allowed_algorithms = [ "sha1" "sha256" ];
           allowed_digits = [ 6 8 ];
+        } // lib.optionalAttrs (lib.versionAtLeast config.services.authelia.instances.main.package.version "4.40") {
           apps = {
             apple_store.disable = true;
             google_play.disable = true;
@@ -189,9 +206,12 @@ in
           };
         };
 
-        session.cookies = {
-          domain = cfg.domain;
-        };
+        session.cookies = [
+          {
+            domain = cfg.domain;
+            authelia_url = "https://${cfg.portalDomain}";
+          }
+        ];
 
         storage.local.path = "${cfg.dataDir}/db.sqlite3";
 

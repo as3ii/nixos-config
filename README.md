@@ -21,6 +21,18 @@ command will rotate rpi3 keys and inject the new key in the image, so the old
 rpi3 will not be able to decrypt secrets and stop working if you run
 `just deploy rpi3` without actually flashing the new image onto the rpi3's SD.
 
+DON'T run `just trickster-vm-image` if you want to keep using the current VM: that
+command will rotate trickster keys and inject the new key in the image, so the old
+VM will not be able to decrypt secrets and stop working if you run
+`just deploy trickster` without actually replacing the VM image with the new one.
+When creating the VM, ensure that UEFI is enabled and the image is attached as a
+VirtIO disc.
+In proxmox import the image using `scp nixos-trickster.raw root@proxmox:/var/lib/vz/images/`
+optionally specifying a new image name. Then create a VM without any disk (with ID `$VMID`),
+import the raw image using `qm disk import $VMID /var/lob/vz/images/nixos-trickster.raw local-lvm`,
+attach it using `qm set $VMID --virtio0 local-lvm:vm-$VMID-disk-0,backup=1,discard=on,iothread=1`
+and set it as boot disk using `qm set $VMID --boot order=virtio0`
+
 ### Secrets handling
 
 #### Add a new key

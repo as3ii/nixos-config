@@ -63,7 +63,7 @@ in
           ];
         };
         search = {
-          safe_search = 0; # 0 = none, 1 = moderate, 2 = strict
+          safe_search = 1; # 0 = none, 1 = moderate, 2 = strict
           default_lang = "en";
           languages = [
             "all"

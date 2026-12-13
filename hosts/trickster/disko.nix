@@ -1,11 +1,12 @@
-{ config, lib, ... }:
+{ config, lib, isVM, ... }:
 
 {
   fileSystems."/nix".neededForBoot = true;
 
   disko.devices.disk.main = {
     imageName = "nixos-${config.networking.hostName}";
-    device = "/dev/disk/by-id/ata-FPT310M4SSD256G_FD2561233N00034";
+    imageSize = "20G"; # As of 2026-12-12: 11GiB used and 8.5GiB free in the root partition
+    device = if isVM then "/dev/vda" else "/dev/disk/by-id/ata-FPT310M4SSD256G_FD2561233N00034";
     type = "disk";
     content = {
       type = "gpt";

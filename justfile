@@ -35,7 +35,7 @@ rpi3-image:
     if [ "$resp" != "YES" ]; then
         exit 0
     fi
-    just age-keygen "rpi3"
+    yes | just age-keygen "rpi3"
     nom build .#rpi3-image || exit 1
     image="$(find result/sd-image/ -name "*.img")"
     # Remove file if it exists
@@ -57,6 +57,19 @@ rpi3-image:
     }
     sudo bash -c "$(declare -f install_key); image="$image"; install_key"
     echo "Image $image ready"
+
+trickster-vm-image:
+    #!/usr/bin/env sh
+    printf "Are you sure you want to build a new image and rotate keys? (YES/no) "
+    read -r resp
+    if [ "$resp" != "YES" ]; then
+        exit 0
+    fi
+    yes | just age-keygen "trickster"
+    nom build .#trickster || exit 1
+    sudo ./result --build-memory 2048 --post-format-files "$PWD"/trickster-age.txt /persistent/var/lib/sops-nix/key.txt
+    rm -v trickster-age.txt
+    echo "Image nixos-trickster.raw ready"
 
 ### Key handling
 

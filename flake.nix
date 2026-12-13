@@ -96,13 +96,7 @@
               modules = [ cross-compile-mod ];
             }).config.system.build.sdImage;
 
-            #trickster = self.nixosConfigurations.trickster.config.system.build.diskoImagesScript;
-
-            # tricksterVM = (self.nixosConfigurations.trickster.extendModules {
-            #   modules = [
-            #     "${nixpkgs}/nixos/modules/profiles/qemu-guest.nix"
-            #   ];
-            # }).config.system.build.diskoImagesScript;
+            trickster = self.nixosConfigurations.trickster.config.system.build.diskoImagesScript;
           };
 
         # Filter nodes, keep only the ones that have the same architecture
@@ -154,12 +148,9 @@
 
           trickster = nixpkgs-unstable-small.lib.nixosSystem {
             system = "x86_64-linux";
-            specialArgs = inputs // { user = "as3ii"; };
+            specialArgs = inputs // { user = "as3ii"; isVM = true; };
 
             modules = [
-              nixos-hardware.nixosModules.common-pc-ssd
-              nixos-hardware.nixosModules.common-cpu-intel
-              nixos-hardware.nixosModules.common-gpu-intel
               disko.nixosModules.disko
               preservation.nixosModules.default
               sops-nix.nixosModules.sops

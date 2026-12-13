@@ -1,4 +1,4 @@
-{ ... }:
+{ isVM, ... }:
 
 {
   imports = [
@@ -10,7 +10,7 @@
     ./configuration.nix
     ./disko.nix
     ./hardware-configuration.nix
-    ./networking.nix
     ./preservation.nix
+    (if isVM then ./vm.nix else ./baremetal.nix)
   ];
 }

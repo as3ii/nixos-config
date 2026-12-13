@@ -28,7 +28,7 @@ in
       trickster = {
         ipv4 = "192.168.88.2";
         ipv6 = "fd88::2";
-        interface = "bond0";
+        interface = "lan0";
         dnsRole = "primary";
         proxy = true;
       };
@@ -248,7 +248,7 @@ in
         auth = "none";
         vhost = [ "searx" "search" ];
         otherOptions = {
-          secretKeyFile = config.sops.secrets.searx-secret.path;
+          secretKeyFile = config.sops.templates.searx-secret.path;
           openFirewall = true;
         };
       };
@@ -289,6 +289,9 @@ in
       pr-tracker-gh-token = mkSecret "pr-tracker-gh-token";
       cf-dns-api-token = mkSecret "cf-dns-api-token";
     };
+  sops.templates."searx-secret".content = ''
+    SEARX_SECRET_KEY="${config.sops.placeholder.searx-secret}"
+  '';
   sops.templates."cloudflare-dns".content = ''
     CLOUDFLARE_DNS_API_TOKEN="${config.sops.placeholder.cf-dns-api-token}"
   '';

@@ -13,6 +13,7 @@ in
       enable = true;
       port = cluster.auth.port;
       domain = cluster.domain;
+      portalDomain = "${cluster.auth.vhost}.${cluster.domain}";
       usersDB = config.sops.secrets.authelia_user_db.path;
       ACLs = [{
         domain = "${cluster.auth.vhost }.${cluster.domain}";
