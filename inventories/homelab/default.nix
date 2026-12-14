@@ -76,6 +76,7 @@ in
                   "[DNS_RCODE] == NOERROR"
                   "[BODY] == proxy.${cfg.domain}."
                 ];
+                alerts = [{ type = "telegram"; }];
               };
               tlsInsecure = (cfg.tls.mode == "acme" && cfg.tls.acme.server == "le-staging") || cfg.tls.mode == "manual";
             in
@@ -88,6 +89,7 @@ in
                     interval = "30s";
                     url = "icmp://${cfg.nodes.${node}.ipv4}";
                     conditions = [ "[CONNECTED] == true" ];
+                    alerts = [{ type = "telegram"; }];
                   }
                 ] ++ lib.optional (cfg.nodes.${node}.ipv6 != null)
                   {
@@ -96,6 +98,7 @@ in
                     interval = "30s";
                     url = "icmp://${cfg.nodes.${node}.ipv6}";
                     conditions = [ "[CONNECTED] == true" ];
+                    alerts = [{ type = "telegram"; }];
                   }
                 )
                 (lib.attrNames cfg.nodes)
@@ -112,6 +115,7 @@ in
                       if cfg.tls.mode != "disabled"
                       then [ "[STATUS] == 301" ]
                       else [ "[STATUS] < 300" ];
+                    alerts = [{ type = "telegram"; }];
                   }
                 ] ++ lib.optional (cfg.tls.mode != "disabled")
                   {
@@ -125,6 +129,7 @@ in
                       "[STATUS] < 300"
                       "[CERTIFICATE_EXPIRATION] > 48h"
                     ];
+                    alerts = [{ type = "telegram"; }];
                   }
                 )
                 (builtins.attrNames (lib.filterAttrs (_: n: n.proxy) cfg.nodes))
@@ -144,6 +149,7 @@ in
                       "[DNS_RCODE] == NOERROR"
                       "[BODY] == ${cfg.nodes.${node}.ipv4}"
                     ];
+                    alerts = [{ type = "telegram"; }];
                   }
                 )
                 (builtins.attrNames (lib.filterAttrs (_: n: n.dnsRole != "none") cfg.nodes))
@@ -161,6 +167,7 @@ in
                   conditions = [
                     "[STATUS] == 200"
                   ];
+                  alerts = [{ type = "telegram"; }];
                 }
               )
             ) ++ (
@@ -190,6 +197,7 @@ in
                           (if cfg.services.${service}.auth == "none" then "[STATUS] < 300" else "[STATUS] == 302")
                           "[RESPONSE_TIME] < 500" # Must respond in less then 500ms
                         ];
+                        alerts = [{ type = "telegram"; }];
                       }
                     )
                   )
@@ -217,6 +225,7 @@ in
                   conditions = [
                     (if cfg.services.${service}.auth == "none" then "[STATUS] < 300" else "[STATUS] == 302")
                   ];
+                  alerts = [{ type = "telegram"; }];
                 }
               ) ++ lib.optional cfg.auth.enable (
                 # Handle auth vhost
@@ -235,9 +244,24 @@ in
                     "[STATUS] < 300"
                     "[RESPONSE_TIME] < 500" # Must respond in less then 500ms
                   ];
+                  alerts = [{ type = "telegram"; }];
                 }
               )
             );
+          environmentFile = config.sops.templates.gatus.path;
+          alerting = {
+            telegram = {
+              id = "\${TELEGRAM_ID}";
+              token = "\${TELEGRAM_TOKEN}";
+              default-alert = {
+                enabled = true;
+                failure-threshold = 2;
+                success-threshold = 2;
+                send-on-resolved = true;
+                description = "health check failed";
+              };
+            };
+          };
         };
       };
       searx = {
@@ -289,11 +313,17 @@ in
       searx-secret = mkSecret "searx-secret";
       pr-tracker-gh-token = mkSecret "pr-tracker-gh-token";
       cf-dns-api-token = mkSecret "cf-dns-api-token";
+      telegram-id = mkSecret "telegram-id";
+      telegram-token = mkSecret "telegram-token";
     };
   sops.templates."searx-secret".content = ''
     SEARX_SECRET_KEY="${config.sops.placeholder.searx-secret}"
   '';
   sops.templates."cloudflare-dns".content = ''
     CLOUDFLARE_DNS_API_TOKEN="${config.sops.placeholder.cf-dns-api-token}"
+  '';
+  sops.templates.gatus.content = ''
+    TELEGRAM_ID="${config.sops.placeholder.telegram-id}"
+    TELEGRAM_TOKEN="${config.sops.placeholder.telegram-token}"
   '';
 }

@@ -2,6 +2,13 @@
 
 let
   cfg = config.gatus;
+  stripNulls = value:
+    if builtins.isAttrs value then
+      lib.filterAttrs (_: v: v != null) (lib.mapAttrs (_: stripNulls) value)
+    else if builtins.isList value then
+      map stripNulls value
+    else
+      value;
 in
 {
   options.gatus = {
@@ -103,18 +110,21 @@ in
                   description = "The alerting provider. See https://github.com/TwiN/gatus#alerting";
                 };
                 failure-threshold = lib.mkOption {
-                  type = lib.types.ints.positive;
-                  default = 1;
+                  type = lib.types.nullOr lib.types.ints.positive;
+                  default = null;
+                  example = lib.literalExpression "1";
                   description = "Number of times in a row that the health check of an endpoint must fail before an alert is considered triggered";
                 };
                 success-threshold = lib.mkOption {
-                  type = lib.types.ints.positive;
-                  default = 1;
+                  type = lib.types.nullOr lib.types.ints.positive;
+                  default = null;
+                  example = lib.literalExpression "1";
                   description = "Number of times in a row that the health check of an endpoint must be successful after an alert in a triggered state is considered resolved";
                 };
                 send-on-resolved = lib.mkOption {
-                  type = lib.types.bool;
-                  default = false;
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  example = lib.literalExpression "false";
                   description = "Whether to send a communication to the provider when the alert has been resolved";
                 };
               };
@@ -169,7 +179,7 @@ in
   config = lib.mkIf cfg.enable {
     services.gatus = {
       enable = true;
-      settings = {
+      settings = stripNulls {
         web = {
           port = cfg.port;
           read-buffer-size = 32768; # Fixes error: 431 Request Header Fields Too Large
