@@ -10,15 +10,15 @@ let
   secondariesDns = lib.filterAttrs (_: n: n.dnsRole == "secondary") cluster.nodes;
   badlist1 = pkgs.fetchurl {
     # Use this to avoid downloading the whole repository
-    url = "https://raw.githubusercontent.com/StevenBlack/hosts/f5e8defaaf8ea01d8b82178c0fb626eb9f09789d/alternates/fakenews-gambling/hosts";
+    url = "https://raw.githubusercontent.com/StevenBlack/hosts/6b3191951e26c708e282a59012b492b04ae53d96/alternates/fakenews-gambling/hosts";
     # hash = lib.fakeHash;
-    hash = "sha256-wzLG7WpQvBkRKwh4flbIiMgt6Ydx5HanO0r6FqwyLJw=";
+    hash = "sha256-pdUvMNxoYG2gpiphwcesFmdzZIXoDHnWeOebW8qdpXw=";
   };
   badlist2 = pkgs.fetchurl {
     # Use this to avoid downloading the whole repository
-    url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/eb7db8ed27237af2f3c0cb79c9c735e3e076dbad/wildcard/pro-onlydomains.txt";
+    url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/6ff80ce8ab48351d9d716f1c81b6603e295f71c9/wildcard/pro-onlydomains.txt";
     # hash = lib.fakeHash;
-    hash = "sha256-9JCw6Cc9X/ClVJGBHxc+H7sEC/xrZvGlNvVA78F5Mhk=";
+    hash = "sha256-mXwIyfYqJpdUOpqv5eeOeEqR/zDLjke4v9U8Qs82LIk=";
   };
 in
 {
