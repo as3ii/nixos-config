@@ -93,9 +93,9 @@ let
         {
           locations."/" = {
             proxyPass = authDirectUrl;
+            # recommendedProxySettings adds automatically common proxy headers
             extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header X-Forwarded-URI $request_uri;
             '' + authProxyTimeout;
           };
         }

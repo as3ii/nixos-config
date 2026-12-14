@@ -227,7 +227,7 @@ in
                   name = proxiedServicesName vhost;
                   group = "Services";
                   interval = "60s";
-                  url = "${proxiedServicesScheme}://${vhost}.${cfg.domain}";
+                  url = "${proxiedServicesScheme}://${vhost}.${cfg.domain}/api/health";
                   client = {
                     insecure = tlsInsecure;
                   };
@@ -261,6 +261,7 @@ in
         otherOptions = {
           githubTokenFile = config.sops.secrets.pr-tracker-gh-token.path;
           userAgent = "pr-tracker (as3ii)";
+          openFirewall = true;
         };
       };
     };

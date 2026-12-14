@@ -4,13 +4,13 @@ let
   cfg = config.pr-tracker;
   pr-tracker-sync = pkgs.writeShellScript "pr-tracker-sync.sh" ''
     for branch in nixpkgs-unstable nixos-unstable-small nixos-unstable master; do
-        ${pkgs.git} -C "${cfg.dataDir}/nixpkgs" switch "$branch"
-        ${pkgs.git} -C "${cfg.dataDir}/nixpkgs" pull
+        ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" switch "$branch"
+        ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" pull
     done
   '';
   pr-tracker-init = pkgs.writeShellScript "pr-tracker-init.sh" ''
-    if [ ! -d "${cfg.dataDir}/nixpkgs" ] || [ ! -d "${cfg.dataDir}/nixpkgs/.git" ]; then
-        ${pkgs.git} clone https://github.com/NixOS/nixpkgs "${cfg.dataDir}/nixpkgs"
+    if ! ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" rev-parse --verify HEAD >/dev/null; then
+        ${lib.getExe pkgs.git} clone https://github.com/NixOS/nixpkgs "${cfg.dataDir}/nixpkgs"
         ${pr-tracker-sync}
     fi
   '';
@@ -60,6 +60,12 @@ in
       example = "https://git.qyliss.net/pr-tracker";
       description = "Link to pr-tracker sources";
     };
+
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether to open the firewall for the pr-tracker web interface.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -91,15 +97,40 @@ in
       services = {
         pr-tracker = {
           description = "Web interface for nixpkgs PR tracking";
-          after = [ "network.target" ];
+          after = [ "pr-tracker-init.service" "network.target" ];
+          wants = [ "pr-tracker-init.service" ];
           serviceConfig = {
             User = "pr-tracker";
             Group = "pr-tracker";
             Type = "simple";
             Restart = "on-failure";
-            ExecStartPre = pr-tracker-init;
             ExecStart = "${lib.getExe cfg.package} --path '${cfg.dataDir}/nixpkgs' --remote origin --user-agent '${cfg.userAgent}' --source-url '${cfg.sourceUrl}'";
             StandardInput = "file:${cfg.githubTokenFile}";
+            StateDirectory = "pr-tracker";
+            StateDirectoryMode = "0700";
+            WorkingDirectory = cfg.dataDir;
+            ReadWritePaths = [
+              cfg.dataDir
+            ];
+            ProtectSystem = "strict";
+            NoNewPrivileges = true;
+            PrivateDevices = true;
+            PrivateTmp = true;
+            ProtectHome = true;
+          };
+        };
+        pr-tracker-init = {
+          description = "Init nixpkgs repository for pr-tracker";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          serviceConfig = {
+            User = "pr-tracker";
+            Group = "pr-tracker";
+            Type = "oneshot";
+            TimeoutStartSec = "infinity";
+            ExecStart = pr-tracker-init;
+            StateDirectory = "pr-tracker";
+            StateDirectoryMode = "0700";
             WorkingDirectory = cfg.dataDir;
             ReadWritePaths = [
               cfg.dataDir
@@ -113,13 +144,15 @@ in
         };
         pr-tracker-git = {
           description = "Sync service for nixpkgs git instance for pr-tracker";
-          after = [ "network-online.target" ];
+          after = [ "pr-tracker-init.service" "network-online.target" ];
           wants = [ "network-online.target" ];
           serviceConfig = {
             User = "pr-tracker";
             Group = "pr-tracker";
             Type = "oneshot";
             ExecStart = pr-tracker-sync;
+            StateDirectory = "pr-tracker";
+            StateDirectoryMode = "0700";
             WorkingDirectory = cfg.dataDir;
             ReadWritePaths = [
               cfg.dataDir
@@ -133,15 +166,27 @@ in
         };
       };
 
-      timers.pr-tracker-git = lib.mkIf (cfg.refreshInterval != null) {
-        description = "Timer to sync nixpkgs git repository";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnBootSec = "10m";
-          OnUnitInactiveSec = cfg.refreshInterval;
-          AccuracySec = "10min";
+      timers = {
+        pr-tracker-init = {
+          description = "Timer to init nixpkgs git repository";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "30s";
+            AccuracySec = "1s";
+          };
+        };
+        pr-tracker-git = lib.mkIf (cfg.refreshInterval != null) {
+          description = "Timer to sync nixpkgs git repository";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "10m";
+            OnUnitInactiveSec = cfg.refreshInterval;
+            AccuracySec = "10min";
+          };
         };
       };
     };
+
+    networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
   };
 }

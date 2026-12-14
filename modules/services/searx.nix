@@ -51,7 +51,7 @@ in
       settings = {
         server = {
           port = cfg.port;
-          bind_address = "[::]";
+          bind_address = "::";
           secret_key = "$SEARX_SECRET_KEY";
         };
         use_default_settings.engines = {
