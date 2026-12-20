@@ -1,5 +1,8 @@
 { config, pkgs, ... }:
 
+let
+  playerctl-helper = pkgs.writeShellScriptBin "playerctl-helper" (builtins.readFile ./playerctl-helper.sh);
+in
 {
   imports = [ ./noctalia.nix ];
 
@@ -56,6 +59,7 @@
     brightnessctl
     networkmanagerapplet
     playerctl
+    playerctl-helper
   ] ++ (with pkgs.kdePackages; [
     breeze
     breeze.qt5

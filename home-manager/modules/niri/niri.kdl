@@ -317,13 +317,13 @@ binds {
     XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
 
-    XF86AudioPlay        allow-when-locked=true { spawn-sh "if (for ply in $(playerctl -l); do playerctl -p $ply status; done | grep 'Playing'); then playerctl -a pause; else playerctl play; fi"; }
-    Alt+Space            allow-when-locked=true { spawn-sh "if (for ply in $(playerctl -l); do playerctl -p $ply status; done | grep 'Playing'); then playerctl -a pause; else playerctl play; fi"; }
-    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl -a stop"; }
-    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl -l | while read ply; do playerctl -p $ply status | grep 'Playing' && playerctl -p $ply previous; done"; }
-    Alt+Left             allow-when-locked=true { spawn-sh "playerctl -l | while read ply; do playerctl -p $ply status | grep 'Playing' && playerctl -p $ply previous; done"; }
-    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl -l | while read ply; do playerctl -p $ply status | grep 'Playing' && playerctl -p $ply next; done"; }
-    Alt+Right            allow-when-locked=true { spawn-sh "playerctl -l | while read ply; do playerctl -p $ply status | grep 'Playing' && playerctl -p $ply next; done"; }
+    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl-helper play-pause"; }
+    Alt+Space            allow-when-locked=true { spawn-sh "playerctl-helper play-pause"; }
+    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl-helper stop"; }
+    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl-helper previous"; }
+    Alt+Left             allow-when-locked=true { spawn-sh "playerctl-helper previous"; }
+    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl-helper next"; }
+    Alt+Right            allow-when-locked=true { spawn-sh "playerctl-helper next"; }
 
     XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+5%"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "5%-"; }
