@@ -3,10 +3,7 @@
 let
   cfg = config.pr-tracker;
   pr-tracker-sync = pkgs.writeShellScript "pr-tracker-sync.sh" ''
-    for branch in nixpkgs-unstable nixos-unstable-small nixos-unstable master; do
-        ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" switch "$branch"
-        ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" pull
-    done
+    ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" fetch --all --prune --prune-tags
   '';
   pr-tracker-init = pkgs.writeShellScript "pr-tracker-init.sh" ''
     if ! ${lib.getExe pkgs.git} -C "${cfg.dataDir}/nixpkgs" rev-parse --verify HEAD >/dev/null; then
@@ -99,6 +96,7 @@ in
           description = "Web interface for nixpkgs PR tracking";
           after = [ "pr-tracker-init.service" "network.target" ];
           wants = [ "pr-tracker-init.service" ];
+          path = [ pkgs.git ];
           serviceConfig = {
             User = "pr-tracker";
             Group = "pr-tracker";

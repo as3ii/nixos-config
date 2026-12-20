@@ -57,14 +57,24 @@ in
         use_default_settings.engines = {
           keep_only = [
             "duckduckgo"
+            "duckduckgo images"
+            "duckduckgo videos"
             "arch linux wiki"
             "nixos wiki"
             "wikipedia"
+            "bitbucket"
+            "codeberg"
+            "gitlab"
+            "github"
+            "google scholar"
+            "openstreetmap"
+            "soundcloud"
+            "youtube"
           ];
         };
         search = {
           safe_search = 1; # 0 = none, 1 = moderate, 2 = strict
-          default_lang = "en";
+          default_lang = "all";
           languages = [
             "all"
             "en"
