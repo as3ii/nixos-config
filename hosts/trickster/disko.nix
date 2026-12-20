@@ -5,7 +5,7 @@
 
   disko.devices.disk.main = {
     imageName = "nixos-${config.networking.hostName}";
-    imageSize = "20G"; # As of 2026-12-12: 11GiB used and 8.5GiB free in the root partition
+    imageSize = "30G"; # As of 2026-12-18: 6GiB used by /nix, 8GiB by /swap, and ~4.6GiB by /var = ~18.6GiB
     device = if isVM then "/dev/vda" else "/dev/disk/by-id/ata-FPT310M4SSD256G_FD2561233N00034";
     type = "disk";
     content = {

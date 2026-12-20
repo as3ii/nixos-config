@@ -99,8 +99,8 @@
         snapshot_preserve = "6d 2w 1m";
         snapshot_preserve_min = "6d";
         incremental = "yes";
-        target_preserve = "7d 3w 2m";
-        target_preserve_min = "8d";
+        target_preserve = "7d 2w 1m";
+        target_preserve_min = "7d";
         snapshot_dir = "@snapshot";
         volume = "/btrfs_root";
         subvolume = {

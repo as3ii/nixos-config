@@ -12,14 +12,8 @@ check-verbose: (check "-v")
 
 ### Updates
 
-update:
-    nix flake update
-
-update-stable:
-    nix flake update nixpkgs-stable
-
-update-unstable:
-    nix flake update nixpkgs-unstable
+update *INPUT:
+    nix flake update {{INPUT}}
 
 ### Builds
 
