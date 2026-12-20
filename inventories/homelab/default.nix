@@ -300,7 +300,9 @@ in
           allowedHosts = (
             [ "${builtins.head cfg.services.homepage.vhost}.${cfg.domain}" ]
             ++ map (n: "${cfg.nodes.${n}.ipv4}:${toString cfg.services.homepage.port}") cfg.services.homepage.nodes
-            ++ map (n: "${cfg.nodes.${n}.ipv6}:${toString cfg.services.homepage.port}") cfg.services.homepage.nodes
+            ++ map (n: "[${cfg.nodes.${n}.ipv6}]:${toString cfg.services.homepage.port}") (
+              builtins.filter (n: cfg.nodes.${n}.ipv6 != null) cfg.services.homepage.nodes
+            )
           );
           settings = {
             theme = "dark";

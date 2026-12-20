@@ -52,11 +52,16 @@ in
 
     allowedHosts = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "localhost:${cfg.port}" ];
+      default = [
+        "localhost:${toString cfg.port}"
+        "127.0.0.1:${toString cfg.port}"
+        "[::1]:${toString cfg.port}"
+      ];
       example = lib.literalExpression ''
         [
           my-domain.com
           192.168.0.1:8080
+          [fd00::2]:8080
         ]
       '';
       description = ''
@@ -76,13 +81,14 @@ in
       enable = true;
       listenPort = cfg.port;
       openFirewall = cfg.openFirewall;
-      environmentFiles = [
-        (pkgs.writeText "homepage-allowed-hosts" "HOMEPAGE_ALLOWED_HOSTS=${(lib.concatStringsSep "," cfg.allowedHosts)}")
-      ];
+      allowedHosts = "${(lib.concatStringsSep "," cfg.allowedHosts)}";
       bookmarks = cfg.bookmarks;
       widgets = cfg.widgets;
       services = cfg.services;
       settings = cfg.settings;
     };
+
+    # Enable dual-stack networking
+    systemd.services.homepage-dashboard.environment.HOSTNAME = "::";
   };
 }
