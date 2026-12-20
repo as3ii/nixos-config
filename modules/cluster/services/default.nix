@@ -7,6 +7,7 @@ let
     # "forgejo"
     "gatus"
     # "grafana"
+    "homepage"
     # "opencloud"
     "pr-tracker"
     # "prometheus"

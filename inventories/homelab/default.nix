@@ -2,6 +2,8 @@
 
 let
   cfg = config.cluster;
+  proxiedServicesScheme = "http${lib.optionalString (cfg.tls.mode != "disabled") "s"}";
+
 in
 {
   imports = [ ../../modules/cluster ];
@@ -62,7 +64,6 @@ in
           endpoints =
             let
               proxiedServicesName = s: "HTTP${lib.optionalString (cfg.tls.mode != "disabled") "S"} ${s}";
-              proxiedServicesScheme = "http${lib.optionalString (cfg.tls.mode != "disabled") "s"}";
               mkVhostsDns = vhost: {
                 name = "DNS ${vhost}";
                 group = "DNS";
@@ -288,6 +289,103 @@ in
           openFirewall = true;
         };
       };
+      homepage = {
+        nodes = [ "rpi3" "trickster" ];
+        port = 8083;
+        scheme = "http";
+        expose = "proxy";
+        auth = "none";
+        otherOptions = {
+          openFirewall = true;
+          allowedHosts = (
+            [ "${builtins.head cfg.services.homepage.vhost}.${cfg.domain}" ]
+            ++ map (n: "${cfg.nodes.${n}.ipv4}:${toString cfg.services.homepage.port}") cfg.services.homepage.nodes
+            ++ map (n: "${cfg.nodes.${n}.ipv6}:${toString cfg.services.homepage.port}") cfg.services.homepage.nodes
+          );
+          settings = {
+            theme = "dark";
+            color = "neutral";
+          };
+          services = [
+            {
+              Services =
+                # Filter to remove empty widget arrays
+                map (element: lib.filterAttrsRecursive (_: value: value != [ ]) element) (
+                  map
+                    (service:
+                      {
+                        "${service}" = {
+                          icon = "sh-${
+                            # Set/fix icons between the ones available at https://selfh.st/icons/
+                            if service == "searx" then "searxng"
+                            else if service == "pr-tracker" then "nixos"
+                            else service
+                          }";
+                          href = "${proxiedServicesScheme}://${builtins.head cfg.services.${service}.vhost}.${cfg.domain}";
+                        }
+                        # See https://gethomepage.dev/widgets/services/
+                        // lib.optionalAttrs (service == "gatus") {
+                          widget = {
+                            type = "gatus";
+                            url = "${proxiedServicesScheme}://${builtins.head cfg.services.gatus.vhost}.${cfg.domain}";
+                          };
+                        };
+                      }
+                    )
+                    (builtins.attrNames (lib.filterAttrs
+                      (n: s: s.nodes != [ ] && s.expose == "proxy" && n != "doh")
+                      cfg.services))
+                );
+            }
+            {
+              Others = [
+                {
+                  Proxmox = {
+                    icon = "sh-proxmox";
+                    href = "192.168.88.40:8006";
+                    # widget = {
+                    #   type = "proxmox";
+                    #   url = "https://192.168.88.40:8006";
+                    #   username = ""; # token_id
+                    #   password = ""; # token_secret
+                    #   # node = "nuc"; # optional
+                    # };
+                  };
+                }
+              ]
+              ++ lib.optional (cfg.services.doh.nodes != [ ]) {
+                DOH = {
+                  icon = "sh-bind-9";
+                  href = "${proxiedServicesScheme}://doh.${cfg.domain}";
+                  description = "Dns Over HTTPS";
+                };
+              };
+            }
+          ];
+          widgets = [
+            {
+              datetime = {
+                text_size = "xl"; # available: 4xl, 3xl, 2xl, xl, md, sm, xs
+                locale = "it";
+                format = {
+                  day = "2-digit";
+                  month = "2-digit";
+                  year = "numeric";
+                  hour = "2-digit";
+                  minute = "2-digit";
+                  hourCycle = "h23";
+                };
+              };
+            }
+            {
+              search = lib.mkIf (cfg.services.searx.nodes != [ ]) {
+                provider = "custom";
+                url = "${proxiedServicesScheme}://${builtins.head cfg.services.searx.vhost}.${cfg.domain}/search?q=";
+              };
+            }
+          ];
+        };
+      };
     };
 
     tls = {
@@ -299,6 +397,8 @@ in
         environmentFile = config.sops.templates."cloudflare-dns".path;
       };
     };
+
+    landingPage.redirect = "${proxiedServicesScheme}://${builtins.head cfg.services.homepage.vhost}.${cfg.domain}";
   };
 
   sops.secrets =
